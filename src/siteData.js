@@ -3,7 +3,7 @@ import { assets } from "./assets";
 export const siteMeta = {
   contact: "lu_jiayi@shu.edu.cn · 13681684365",
   profile:
-    "陆佳艺 · Jiayi Lu，上海大学人工智能专业本科生。\n关注 LLM、AI 驱动的软件工程，构建可落地的智能系统。",
+    "陆佳艺 · Jiayi Lu，上海大学人工智能专业大四学生。\n关注 LLM、AI 驱动的软件工程，构建可落地的智能系统。",
   education: [
     "Shanghai University · AI",
     "GPA 3.61 · Top 15%",
@@ -23,10 +23,10 @@ export const siteMeta = {
       company: "安永（中国）企业咨询有限公司",
       role: "TRDA AI应用实习生",
       paragraphs: [
-        "Nuwa｜面向企业客户拜访与沟通培训，调研 AgentScope、PiAgent 等实时语音 Agent 框架，参与选型，项目最终采用 AUI。负责移动端视觉优化，围绕场景选择、语音对练和练后评价调整信息层级；用 Remotion 将扫码进入、AI 角色互动与复盘流程编排为产品演示。",
-        "AI Workshop｜参与设计从需求共创到交互原型的 Vibe Coding 工作流，串联创意收集、AI 聚类、投票、需求澄清、PRD 生成与原型迭代。设计大屏与手机双端交互，以位置和颜色呈现聚类结果，保留需求与参与者原话的关联。",
-        "SEC｜面向监管问询研究，探索 QoderWake、QwenWork 与钉钉、飞书群聊的对接方案，梳理群内提问、助手处理与结果回传流程。参与构建覆盖 6,838 家公司、39,175 份文件的索引，在本地 PostgreSQL 兼容环境验证 22 张表、约 21.5 万条记录的导入、权限与事务回滚。"
-]
+        "Nuwa｜企业级 AI 情景模拟与能力训练平台\n面向客户咨询与沟通培训，调研并实施 AgentScope、PiAgent 等实时语音 Agent 框架，最终采用 AUI。\n负责视觉优化，围绕场景选择、语音对练和练后评价调整信息层级；使用 Remotion 将 AI 实时互动与复盘流程编排为产品演示。",
+        "AI Workshop｜从需求共创到交互原型的全流程 Vibe Coding 平台\n设计从需求共创到交互原型的 Vibe Coding 工作流，串联创意收集、AI 聚类、需求澄清、PRD 生成与原型迭代。\n设计大屏与手机双端交互，以位置和颜色呈现聚类结果，保留需求与参与者原话的关联。",
+        "SEC｜监管问询智能研究平台\n面向监管问询研究，探索 QoderWake、QwenWork 与钉钉的 IM 连接，梳理群内提问、AI 处理与结果回传流程。\n参与构建覆盖 6,838 家公司、39,175 份文件的索引，在本地 PostgreSQL 兼容环境验证 22 张表、约 21.5 万条记录的导入、权限与事务回滚。"
+      ]
     },
     {
       period: "2026.7–至今",
@@ -194,8 +194,7 @@ export const projects = [
           title: "系统结构",
           bullets: [
             "文档切分与清洗，确保知识入库前具备可检索性。",
-            "基于 Milvus Lite 的向量检索，并结合 BM25 做混合检索。",
-            "使用 BGE-Reranker-v2 提升证据排序质量。",
+            "使用 Milvus Lite 对 BGE 向量进行稠密检索，与 BM25 稀疏检索结果通过 RRF 融合，再用 BGE-Reranker-v2 对 Top-K 候选文档重排。",
             "加入查询优化与用户反馈，形成动态自我优化闭环。"
           ]
         },

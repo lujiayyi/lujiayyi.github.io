@@ -657,7 +657,7 @@ function HomePage() {
                   <summary className="timeline-heading">{heading}</summary>
                   <div className="timeline-body">
                     {experience.project && <div className="timeline-project"><p>{experience.project.description}</p></div>}
-                    {experience.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                    {experience.paragraphs?.map((paragraph) => <p style={{ whiteSpace: "pre-line" }} key={paragraph}>{paragraph}</p>)}
                   </div>
                 </details>
               ) : <div className="timeline-panel" key={experience.company}><div className="timeline-heading timeline-heading-static">{heading}</div></div>;
