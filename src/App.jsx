@@ -559,7 +559,6 @@ function HomePage() {
       <section className="hero-shell">
         <div className="hero-inner mx-auto flex max-w-6xl items-center justify-center px-6 pb-14 pt-20 lg:px-10">
           <div className="hero-copy hero-copy-centered">
-            <p className="eyebrow">PERSONAL INDEX</p>
             <h1 className="index-heading">Jiayi Lu</h1>
             <div className="hero-portrait-shell">
               <div className="hero-portrait-frame">
