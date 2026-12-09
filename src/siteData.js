@@ -19,6 +19,24 @@ export const siteMeta = {
   ],
   experiences: [
     {
+      period: "至今",
+      company: "安永（中国）企业咨询有限公司",
+      role: "TRDA AI实习生",
+      paragraphs: [
+        "AI Workshop｜参与设计从需求共创到交互原型的 Vibe Coding 工作流，串联创意收集、AI 聚类、投票、需求澄清、PRD 生成与原型迭代。设计大屏与手机双端交互，以位置和颜色呈现聚类结果，保留需求与参与者原话的关联。",
+        "Nuwa｜面向企业客户拜访与沟通训练，调研 AgentScope、PiAgent 等实时语音 Agent 框架，参与选型，项目最终采用 AUI。负责移动端对练与评价页面的视觉优化，使用 Remotion 制作从扫码对练到练后复盘的演示视频。",
+        "SEC｜面向监管问询研究，探索 QoderWake、QwenWork 与钉钉、飞书群聊的对接方案，梳理群内提问、助手处理与结果回传流程。参与构建覆盖 6,838 家公司、39,175 份文件的索引，在本地 PostgreSQL 兼容环境验证 22 张表、约 21.5 万条记录的导入、权限与事务回滚。"
+]
+    },
+    {
+      period: "2026.7–至今",
+      company: "Bosch (China) Investment Ltd",
+      role: "AI 开发实习生",
+      project: {
+        description: "设计基于 FastAPI、LangGraph 与 RAG 的企业级 IT Service Copilot，构建覆盖工单校验、智能分派、知识检索、证据驱动诊断及人工审核的标准化处理流程。引入风险门禁、Docupedia 知识闭环与服务质量分析机制，提升工单处理效率、诊断可信度及企业知识复用能力。"
+      }
+    },
+    {
       period: "2025.6 - 2025.9",
       company: "一万伏特（上海）信息科技有限公司",
       role: "大模型算法实习生",
@@ -28,19 +46,6 @@ export const siteMeta = {
         "基于 Dify /LangChain 构建多 Agent 心理咨询系统，设计 Router 、Information、Diagnosis、Recommendation Agent 协作架构，",
         "维护专业知识库与长短期记忆机制，并使用 Vue.js 完成交互界面可视化开发。"
       ]
-    },
-    {
-      period: "2026.7–至今",
-      company: "博世（中国）投资有限公司 Bosch (China) Investment Ltd.",
-      role: "AI 开发实习生",
-      project: {
-        description: "设计基于 FastAPI、LangGraph 与 RAG 的企业级 IT Service Copilot，构建覆盖工单校验、智能分派、知识检索、证据驱动诊断及人工审核的标准化处理流程。引入风险门禁、Docupedia 知识闭环与服务质量分析机制，提升工单处理效率、诊断可信度及企业知识复用能力。"
-      }
-    },
-    {
-      period: "至今",
-      company: "安永（中国）企业咨询有限公司",
-      role: "TRDA AI实习生"
     }
   ]
 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Link,
@@ -8,11 +8,12 @@ import {
   useLocation,
   useNavigate,
   useParams,
-  useSearchParams
+  useNavigationType
 } from "react-router-dom";
 import { assets } from "./assets";
-import { notes, projects, siteMeta } from "./siteData";
+import { useLanguage } from "./i18n";
 import { travelPlaces } from "./travelData";
+import { EntryBackLink, EntryTransitionProvider, useEntryTransition } from "./EntryTransition";
 
 function MercuryBackground() {
   const canvasRef = useRef(null);
@@ -157,6 +158,7 @@ function MercuryBackground() {
 }
 
 function ContactPopover() {
+  const { language, siteMeta } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -171,19 +173,43 @@ function ContactPopover() {
 
   return (
     <details className="contact-popover">
-      <summary className="nav-pill contact-pill">Contact</summary>
+      <summary className="nav-pill contact-pill">{language === "en" ? "Contact" : "联系"}</summary>
       <div className="contact-popover-card">
         <p>lu_jiayi@shu.edu.cn</p>
         <p>13681684365</p>
         <button type="button" className="copy-contact-button" onClick={handleCopy}>
-          {copied ? "已复制" : "一键复制"}
+          {copied ? (language === "en" ? "Copied" : "已复制") : (language === "en" ? "Copy" : "一键复制")}
         </button>
       </div>
     </details>
   );
 }
 
+function NavigationSearch() {
+  const { language, projects, notes } = useLanguage();
+  const [query, setQuery] = useState("");
+  const entries = [...projects.map((item) => ({ ...item, type: "project" })), ...notes.map((item) => ({ ...item, type: "note" }))];
+  const term = query.trim().toLowerCase();
+  const matches = term ? entries.filter((item) => [item.title, item.summary, item.category, ...(item.tags || [])].some((value) => value?.toLowerCase().includes(term))).slice(0, 8) : [];
+
+  return (
+    <div className="index-search" role="search" onKeyDown={(event) => {
+      if (event.key === "Escape") setQuery("");
+    }}>
+      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+        aria-label={language === "en" ? "Search projects and notes" : "搜索项目和笔记"}
+        placeholder={language === "en" ? "Search…" : "搜索…"} />
+      {term && <div className="index-search-results">
+        {matches.length ? matches.map((item) => (
+          <Link key={item.slug} to={`/${item.type}/${item.slug}`}>{item.title}<span aria-hidden="true">↗</span></Link>
+        )) : <p role="status">{language === "en" ? "No results" : "没有匹配的内容"}</p>}
+      </div>}
+    </div>
+  );
+}
+
 function Navigation() {
+  const { language, setLanguage } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const isHome = location.pathname === "/";
@@ -201,15 +227,17 @@ function Navigation() {
         </button>
         <div className="nav-cluster">
           <button type="button" onClick={() => goHome()} className={`nav-pill ${isHome ? "nav-pill-active" : ""}`}>
-            Home
+            {language === "en" ? "Home" : "首页"}
           </button>
           <button type="button" onClick={() => goHome("projects")} className="nav-pill">
-            Projects
+            {language === "en" ? "Projects" : "项目"}
           </button>
           <button type="button" onClick={() => goHome("notes")} className="nav-pill">
-            Learning Notes
+            {language === "en" ? "Notes" : "笔记"}
           </button>
           <ContactPopover />
+          <div className="language-switch" role="group" aria-label="Language / 语言"><button type="button" className={language === "zh" ? "is-active" : ""} onClick={() => setLanguage("zh")} aria-pressed={language === "zh"}>中</button><span aria-hidden="true">/</span><button type="button" className={language === "en" ? "is-active" : ""} onClick={() => setLanguage("en")} aria-pressed={language === "en"}>EN</button></div>
+          <NavigationSearch key={location.key} />
         </div>
       </div>
     </nav>
@@ -217,6 +245,7 @@ function Navigation() {
 }
 
 function TravelGallery() {
+  const { language } = useLanguage();
   const stageRef = useRef(null);
   const viewerRef = useRef(null);
   const closeRef = useRef(null);
@@ -294,7 +323,7 @@ function TravelGallery() {
       <div className="travel-inner mx-auto max-w-7xl px-6 lg:px-10">
         <div className="travel-heading">
           <p className="section-kicker">Places</p>
-          <h2 id="travel-heading" className="section-title">沿途所见</h2>
+          <h2 id="travel-heading" className="section-title">{language === "en" ? "Places I Have Been" : "沿途所见"}</h2>
         </div>
         <div className="travel-stage" ref={stageRef}>
           {travelPlaces.map((destination, index) => (
@@ -303,7 +332,7 @@ function TravelGallery() {
               type="button"
               key={destination.slug}
               onClick={() => setViewer({ placeIndex: index })}
-              aria-label={`查看${destination.chineseName}的${destination.photos.length}张照片`}
+              aria-label={language === "en" ? `View ${destination.photos.length} photos of ${destination.name}` : `查看${destination.chineseName}的${destination.photos.length}张照片`}
             >
               <span className="travel-place-visual">
                 <img className="travel-place-back" src={destination.detail} alt="" decoding="async" />
@@ -316,12 +345,12 @@ function TravelGallery() {
         </div>
       </div>
       {place && createPortal(
-        <div className="travel-viewer" ref={viewerRef} role="dialog" aria-modal="true" aria-label={`${place.chineseName}旅行相册`}>
-          <div className="travel-viewer-top"><span>{place.name} <em>/</em> {place.country}</span><span>{String(place.photos.length).padStart(2, "0")} PHOTOGRAPHS</span><button ref={closeRef} type="button" onClick={() => setViewer(null)} aria-label="关闭相册">关闭 ×</button></div>
+        <div className="travel-viewer" ref={viewerRef} role="dialog" aria-modal="true" aria-label={language === "en" ? `${place.name} photo gallery` : `${place.chineseName}旅行相册`}>
+          <div className="travel-viewer-top"><span>{place.name} <em>/</em> {place.country}</span><span>{String(place.photos.length).padStart(2, "0")} PHOTOGRAPHS</span><button ref={closeRef} type="button" onClick={() => setViewer(null)} aria-label={language === "en" ? "Close gallery" : "关闭相册"}>{language === "en" ? "Close" : "关闭"} ×</button></div>
           <div className="travel-viewer-gallery">
             {place.photos.map((photo, index) => {
               const layout = photoLayout[index % photoLayout.length];
-              return <figure className="travel-viewer-tile" key={photo} style={{ "--column": layout.column, "--row": Math.floor(index / photoLayout.length) * 2 + (index % photoLayout.length < 3 ? 1 : 2), "--offset": layout.offset, "--ratio": layout.ratio }}><img src={index < 3 ? photo : undefined} data-src={index < 3 ? undefined : photo} alt={`${place.chineseName}旅行照片 ${index + 1}`} decoding="async" /><figcaption>{String(index + 1).padStart(2, "0")} / {String(place.photos.length).padStart(2, "0")}</figcaption></figure>;
+              return <figure className="travel-viewer-tile" key={photo} style={{ "--column": layout.column, "--row": Math.floor(index / photoLayout.length) * 2 + (index % photoLayout.length < 3 ? 1 : 2), "--offset": layout.offset, "--ratio": layout.ratio }}><img src={index < 3 ? photo : undefined} data-src={index < 3 ? undefined : photo} alt={language === "en" ? `${place.name} travel photo ${index + 1}` : `${place.chineseName}旅行照片 ${index + 1}`} decoding="async" /><figcaption>{String(index + 1).padStart(2, "0")} / {String(place.photos.length).padStart(2, "0")}</figcaption></figure>;
             })}
           </div>
         </div>, document.body
@@ -331,13 +360,16 @@ function TravelGallery() {
 }
 
 function HomePage() {
-  const [searchParams] = useSearchParams();
+  const { language, siteMeta, projects, notes } = useLanguage();
+  const entryTransition = useEntryTransition();
+  const location = useLocation();
+  const restoredEntry = entryTransition.origin.current?.key === location.key ? entryTransition.origin.current.to : "";
   const galleryRef = useRef(null);
   const touchStartX = useRef(null);
   const suppressGalleryClick = useRef(false);
-  const mobileGalleryPhase = useRef({ value: 0, target: null });
-  const [activeProject, setActiveProject] = useState(0);
-  const [openBook, setOpenBook] = useState(() => window.matchMedia("(max-width: 820px)").matches ? notes[0]?.slug : notes[2]?.slug);
+  const [activeProject, setActiveProject] = useState(() => Math.max(0, projects.findIndex((project) => restoredEntry === `/project/${project.slug}`)));
+  const mobileGalleryPhase = useRef({ value: activeProject, target: null });
+  const [openBook, setOpenBook] = useState(() => restoredEntry.startsWith("/note/") ? restoredEntry.slice(6) : window.matchMedia("(max-width: 820px)").matches ? notes[0]?.slug : notes[2]?.slug);
   const toolsRows = [
     ["QoderWake", "#f3f3f3", "/tool-icons/qoderwake.svg"],
     ["Claude", "#d97757", "/tool-icons/claude.svg", true],
@@ -379,18 +411,6 @@ function HomePage() {
   }
 
   useEffect(() => {
-    const section = searchParams.get("section");
-    if (!section) {
-      window.scrollTo({ top: 0, behavior: "auto" });
-      return;
-    }
-    const id = section === "notes" ? "blog" : section;
-    window.setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
-  }, [searchParams]);
-
-  useEffect(() => {
     const gallery = galleryRef.current;
     if (!gallery) return;
     const cards = [...gallery.querySelectorAll(".gallery-project")];
@@ -404,7 +424,7 @@ function HomePage() {
     let activeCard = null;
     let lastMobileFrame = null;
 
-    function drawMobile(now, singleFrame = false) {
+    function drawMobile(now) {
       const elapsed = lastMobileFrame === null ? 0 : Math.min(now - lastMobileFrame, 64);
       lastMobileFrame = now;
       const target = mobileGalleryPhase.current.target;
@@ -430,7 +450,7 @@ function HomePage() {
         card.style.pointerEvents = depth > 2.5 ? "none" : "auto";
         card.style.visibility = depth > 3 ? "hidden" : "visible";
       });
-      if (!singleFrame) frameId = window.requestAnimationFrame(drawMobile);
+      frameId = window.requestAnimationFrame(drawMobile);
     }
 
     function draw(now) {
@@ -465,7 +485,7 @@ function HomePage() {
 
     function syncMotion() {
       window.cancelAnimationFrame(frameId);
-      if (phonePortrait.matches) {
+      if (phonePortrait.matches && !reduced.matches) {
         gallery.classList.remove("is-motion-ready");
         gallery.classList.add("is-mobile-stack");
         const phase = mobileGalleryPhase.current.value;
@@ -476,12 +496,7 @@ function HomePage() {
           if (difference < -cards.length / 2) difference += cards.length;
           mobileGalleryPhase.current.target = Math.round(phase) + difference;
         }
-        if (!reduced.matches) frameId = window.requestAnimationFrame(drawMobile);
-        else {
-          mobileGalleryPhase.current.value = mobileGalleryPhase.current.target ?? activeProject;
-          mobileGalleryPhase.current.target = null;
-          drawMobile(performance.now(), true);
-        }
+        frameId = window.requestAnimationFrame(drawMobile);
         return;
       }
       gallery.classList.remove("is-mobile-stack");
@@ -544,22 +559,23 @@ function HomePage() {
       <section className="hero-shell">
         <div className="hero-inner mx-auto flex max-w-6xl items-center justify-center px-6 pb-14 pt-20 lg:px-10">
           <div className="hero-copy hero-copy-centered">
-            <p className="eyebrow">LLM · AI AGENT · RAG · VLM · CONTROL · SYSTEMS</p>
+            <p className="eyebrow">PERSONAL INDEX</p>
+            <h1 className="index-heading">Jiayi Lu</h1>
             <div className="hero-portrait-shell">
               <div className="hero-portrait-frame">
                 <img src={assets.headPortrait} alt="Jiayi Lu portrait" className="hero-portrait" />
               </div>
             </div>
             <p className="hero-text">{siteMeta.profile}</p>
-            <div className="hero-chip-groups" aria-label="Education and research focus">
+            <div className="hero-chip-groups" aria-label={language === "en" ? "Education and research focus" : "教育与研究方向"}>
               <div className="hero-chip-group">
-                <span className="hero-chip-label">Education</span>
+                <span className="hero-chip-label">{language === "en" ? "Education" : "教育背景"}</span>
                 <div className="chip-cluster chip-cluster-compact">
                   {siteMeta.education.map((item) => <span key={item}>{item}</span>)}
                 </div>
               </div>
               <div className="hero-chip-group">
-                <span className="hero-chip-label">Research Focus</span>
+                <span className="hero-chip-label">{language === "en" ? "Research Focus" : "研究方向"}</span>
                 <div className="chip-cluster chip-cluster-compact">
                   {siteMeta.researchFocus.map((item) => <span key={item}>{item}</span>)}
                 </div>
@@ -569,42 +585,18 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="portfolio-section">
-        <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <div className="section-head">
-            <p className="section-kicker">Experience</p>
-            <h2 className="section-title">工作经历</h2>
-          </div>
-          <div className="timeline-shell">
-            {siteMeta.experiences.map((experience) => {
-              const hasDetails = Boolean(experience.project || experience.paragraphs?.length);
-              const heading = <><span className="project-index">{experience.period}</span><span className="timeline-company">{experience.company}</span>{experience.role && <span className="timeline-role">{experience.role}</span>}<span className="timeline-toggle" aria-hidden="true">{hasDetails ? "+" : ""}</span></>;
-              return hasDetails ? (
-                <details className="timeline-panel" key={experience.company}>
-                  <summary className="timeline-heading">{heading}</summary>
-                  <div className="timeline-body">
-                    {experience.project && <div className="timeline-project"><p>{experience.project.description}</p></div>}
-                    {experience.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-                  </div>
-                </details>
-              ) : <div className="timeline-panel" key={experience.company}><div className="timeline-heading timeline-heading-static">{heading}</div></div>;
-            })}
-          </div>
-        </div>
-      </section>
-
       <section id="projects" className="portfolio-section">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
           <div className="section-head gallery-section-head">
-            <div><p className="section-kicker">Selected projects</p><h2 className="section-title">项目展廊</h2></div>
-            <p>Agent智能系统与企业工作流实践</p>
+            <div><p className="section-kicker">Selected projects</p><h2 className="section-title">{language === "en" ? "Project Gallery" : "项目展廊"}</h2></div>
+            <p>{language === "en" ? "Agent systems and enterprise workflows" : "Agent智能系统与企业工作流实践"}</p>
           </div>
           <div
             className="project-gallery"
             ref={galleryRef}
             onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
             onTouchEnd={(event) => {
-              if (!window.matchMedia("(max-width: 600px) and (orientation: portrait)").matches || touchStartX.current === null) return;
+              if (!galleryRef.current?.classList.contains("is-mobile-stack") || touchStartX.current === null) return;
               const distance = event.changedTouches[0].clientX - touchStartX.current;
               touchStartX.current = null;
               if (Math.abs(distance) < 40) return;
@@ -625,7 +617,8 @@ function HomePage() {
                     if (suppressGalleryClick.current) {
                       event.preventDefault();
                       suppressGalleryClick.current = false;
-                    } else if (window.matchMedia("(max-width: 600px) and (orientation: portrait)").matches && index !== ((Math.round(mobileGalleryPhase.current.value ?? activeProject) % projects.length) + projects.length) % projects.length) {
+                    } else if (event.detail > 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
+                      galleryRef.current?.classList.contains("is-mobile-stack") && index !== ((Math.round(mobileGalleryPhase.current.value ?? activeProject) % projects.length) + projects.length) % projects.length) {
                       event.preventDefault();
                       const phase = mobileGalleryPhase.current.value ?? activeProject;
                       const centered = Math.round(phase);
@@ -635,9 +628,10 @@ function HomePage() {
                       mobileGalleryPhase.current.target = centered + difference;
                       setActiveProject(index);
                     }
+                    entryTransition.open(event, `/project/${project.slug}`, project.title);
                   }}
                 >
-                  <div className="gallery-project-cover">
+                  <div className="gallery-project-cover" data-entry-cover="project" data-entry-label={project.galleryLabel} data-entry-opening={language === "en" ? `Opening ${project.title}` : `正在打开 ${project.title}`}>
                     <span className="gallery-cover-top"><span>{project.galleryLabel}</span><span>PROJECT {String(index + 1).padStart(2, "0")}</span></span>
                     <span className="gallery-project-media"><img src={project.image} alt="" /></span>
                     <span className="gallery-project-foot"><strong>{project.title}</strong><span className="gallery-project-open">Read ↗</span></span>
@@ -649,15 +643,39 @@ function HomePage() {
         </div>
       </section>
 
+      <section className="portfolio-section">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10">
+          <div className="section-head">
+            <p className="section-kicker">Experience</p>
+            <h2 className="section-title">{language === "en" ? "Experience" : "工作经历"}</h2>
+          </div>
+          <div className="timeline-shell">
+            {siteMeta.experiences.map((experience) => {
+              const hasDetails = Boolean(experience.project || experience.paragraphs?.length);
+              const heading = <><span className="project-index">{experience.period}</span><span className="timeline-company">{experience.company}</span>{experience.role && <span className="timeline-role">{experience.role}</span>}<span className="timeline-toggle" aria-hidden="true">{hasDetails ? "+" : ""}</span></>;
+              return hasDetails ? (
+                <details className="timeline-panel" key={experience.company}>
+                  <summary className="timeline-heading">{heading}</summary>
+                  <div className="timeline-body">
+                    {experience.project && <div className="timeline-project"><p>{experience.project.description}</p></div>}
+                    {experience.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                  </div>
+                </details>
+              ) : <div className="timeline-panel" key={experience.company}><div className="timeline-heading timeline-heading-static">{heading}</div></div>;
+            })}
+          </div>
+        </div>
+      </section>
+
       <section id="blog" className="portfolio-section blog-section">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
           <div className="section-head section-head-wide">
             <div>
               <p className="section-kicker">Learning Notes</p>
-              <h2 className="section-title">学习笔记</h2>
+              <h2 className="section-title">{language === "en" ? "Learning Notes" : "学习笔记"}</h2>
             </div>
           </div>
-          <div className="notes-bookshelf" aria-label="学习笔记书架">
+          <div className="notes-bookshelf" aria-label={language === "en" ? "Learning notes bookshelf" : "学习笔记书架"}>
             <div className="shelf-decor" aria-hidden="true">{["#476c61", "#d6c8aa", "#6e7e70", "#744957", "#bba774"].map((color, index) => <span key={index} style={{ "--spine-color": color }} />)}</div>
             {notes.map((note, index) => (
               <Link
@@ -667,14 +685,16 @@ function HomePage() {
                 onMouseEnter={() => setOpenBook(note.slug)}
                 onFocus={() => setOpenBook(note.slug)}
                 onClick={(event) => {
-                  if (window.matchMedia("(hover: none)").matches && openBook !== note.slug) {
+                  if (event.detail > 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
+                      window.matchMedia("(hover: none)").matches && openBook !== note.slug) {
                     event.preventDefault();
                     setOpenBook(note.slug);
                   }
+                  entryTransition.open(event, `/note/${note.slug}`, note.title);
                 }}
               >
                 <span className="shelf-spine"><strong>{note.spineTitle || note.title}</strong></span>
-                <span className="shelf-cover"><span className="shelf-cover-eyebrow">JIAYI LU / VOL. {String(index + 1).padStart(2, "0")}</span><strong>{note.title}</strong><span className="shelf-art"><img src={{ "llm-evaluation": "/book-art/evaluation.svg", "rag-knowledge-systems": "/book-art/rag.svg", "multi-agent-frameworks": "/book-art/agent.svg", "control-systems": "/book-art/systems.svg", "llm-finetuning-deployment": "/book-art/finetuning.svg" }[note.slug]} alt="" /></span><span className="shelf-cover-foot"><span>{note.category}</span><span aria-hidden="true">↗</span></span></span>
+                <span className="shelf-cover" data-entry-cover="note" data-entry-label={note.category} data-entry-opening={language === "en" ? `Opening ${note.title}` : `正在打开 ${note.title}`}><span className="shelf-cover-eyebrow">JIAYI LU / VOL. {String(index + 1).padStart(2, "0")}</span><strong>{note.title}</strong><span className="shelf-art"><img src={{ "llm-evaluation": "/book-art/evaluation.svg", "rag-knowledge-systems": "/book-art/rag.svg", "multi-agent-frameworks": "/book-art/agent.svg", "control-systems": "/book-art/systems.svg", "llm-finetuning-deployment": "/book-art/finetuning.svg" }[note.slug]} alt="" /></span><span className="shelf-cover-foot"><span>{note.category}</span><span aria-hidden="true">↗</span></span></span>
               </Link>
             ))}
             <div className="shelf-decor shelf-decor-end" aria-hidden="true">{["#d4ccb7", "#805869", "#5f796e", "#c9bc9d", "#577f78", "#9c5962"].map((color, index) => <span key={index} style={{ "--spine-color": color }} />)}</div>
@@ -685,21 +705,22 @@ function HomePage() {
       <TravelGallery />
       <section className="tools-section" aria-labelledby="tools-heading">
         <h2 id="tools-heading">TOOLS I WORK WITH</h2>
-        <div className="tools-marquee tools-marquee-forward">{renderToolRow(toolsRows, "模型与检索工具")}</div>
-        <div className="tools-marquee tools-marquee-reverse">{renderToolRow(buildRows, "开发与分析工具")}</div>
+        <div className="tools-marquee tools-marquee-forward">{renderToolRow(toolsRows, language === "en" ? "Model and retrieval tools" : "模型与检索工具")}</div>
+        <div className="tools-marquee tools-marquee-reverse">{renderToolRow(buildRows, language === "en" ? "Development and analysis tools" : "开发与分析工具")}</div>
       </section>
     </main>
   );
 }
 
 function DetailLayout({ eyebrow, title, summary, tags, children, backTo }) {
+  const { language } = useLanguage();
   return (
     <main className="detail-main detail-main-note">
       <div className="mx-auto max-w-7xl px-6 lg:px-10">
         <section className="detail-hero">
-          <Link to={backTo} className="back-link">
-            返回
-          </Link>
+          <EntryBackLink to={backTo}>
+            {language === "en" ? "Back" : "返回"}
+          </EntryBackLink>
           <p className="eyebrow">{eyebrow}</p>
           <h1 className="section-title">{title}</h1>
           <p className="detail-summary">{summary}</p>
@@ -786,6 +807,7 @@ function renderNoteAppendix(note) {
 }
 
 function ProjectPage() {
+  const { language, projects } = useLanguage();
   const { slug } = useParams();
   const project = projects.find((item) => item.slug === slug);
   if (!project) return <Navigate to="/" replace />;
@@ -802,7 +824,7 @@ function ProjectPage() {
         <article className="glass-panel detail-panel">
           {project.detail.sections.map(renderSection)}
           {project.detail.media?.length ? (
-            <section className="project-media-gallery" aria-label="产品演示">
+            <section className="project-media-gallery" aria-label={language === "en" ? "Product demos" : "产品演示"}>
               <p className="project-index">PRODUCT DEMO</p>
               {project.detail.media.map((media) => (
                 <figure key={media.image} className="project-demo-figure">
@@ -815,7 +837,7 @@ function ProjectPage() {
         </article>
         <aside className="glass-panel detail-panel">
           <div className="detail-image-shell">
-            <a href={project.image} target="_blank" rel="noreferrer" aria-label={`查看${project.title}图片大图`}>
+            <a href={project.image} target="_blank" rel="noreferrer" aria-label={language === "en" ? `View full-size image for ${project.title}` : `查看${project.title}图片大图`}>
               <img src={project.image} alt={project.title} />
             </a>
           </div>
@@ -837,6 +859,7 @@ function ProjectPage() {
 }
 
 function NotePage() {
+  const { language, notes } = useLanguage();
   const { slug } = useParams();
   const note = notes.find((item) => item.slug === slug);
   if (!note) return <Navigate to="/" replace />;
@@ -846,9 +869,9 @@ function NotePage() {
       <main className="detail-main detail-main-note">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
           <section className="detail-hero detail-hero-note detail-hero-note-compact">
-            <Link to="/?section=notes" className="back-link">
-              返回
-            </Link>
+            <EntryBackLink to="/?section=notes">
+              {language === "en" ? "Back" : "返回"}
+            </EntryBackLink>
           </section>
           <article
             className="glass-panel detail-panel note-article note-article-single note-article-html"
@@ -863,9 +886,9 @@ function NotePage() {
     <main className="detail-main detail-main-note">
       <div className="mx-auto max-w-7xl px-6 lg:px-10">
         <section className="detail-hero detail-hero-note">
-          <Link to="/?section=notes" className="back-link">
-            返回
-          </Link>
+          <EntryBackLink to="/?section=notes">
+            {language === "en" ? "Back" : "返回"}
+          </EntryBackLink>
           <p className="eyebrow">{note.index}</p>
           <h1 className="section-title">{note.heroTitle}</h1>
           <p className="detail-summary">{note.heroSummary}</p>
@@ -887,12 +910,28 @@ function NotePage() {
   );
 }
 
-export default function App() {
+function Portfolio() {
+  const { siteMeta } = useLanguage();
   const location = useLocation();
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [location.pathname, location.search]);
+  const navigationType = useNavigationType();
+  const { origin } = useEntryTransition();
+  useLayoutEffect(() => {
+    if (location.pathname === "/") {
+      if (navigationType === "POP" && origin.current?.key === location.key) {
+        window.scrollTo({ top: origin.current.top, behavior: "instant" });
+        return;
+      }
+      const section = new URLSearchParams(location.search).get("section");
+      const target = document.getElementById(section === "notes" ? "blog" : section);
+      if (target) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        target.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location, navigationType, origin]);
 
   return (
     <>
@@ -913,4 +952,8 @@ export default function App() {
       </footer>
     </>
   );
+}
+
+export default function App() {
+  return <EntryTransitionProvider><Portfolio /></EntryTransitionProvider>;
 }
